@@ -10,7 +10,7 @@ and share/discussion links.
 
 ## Tech Stack
 
-- Astro 5
+- Astro 7
 - SolidJS integration for interactive text morphing
 - Tailwind CSS + daisyUI
 - TypeScript (strict Astro config)

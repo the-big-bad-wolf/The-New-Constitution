@@ -1,15 +1,16 @@
 ---
-
+import VisitorGlobe from "./VisitorGlobe.astro";
 ---
 
-<div
+<section
   class="bg-meander_light bg-size-[25px,25px] bg-repeat-x bg-secondary text-white px-4 py-12 sm:px-6"
 >
-  <h2 class="text-3xl sm:text-5xl lg:text-7xl text-center font-[poppins]">
+  <h2 class="text-3xl sm:text-5xl lg:text-7xl text-center font-[poppins] mb-2 lg:mb-4">
     Spread the word!
   </h2>
-  <section
-    class="w-full flex flex-col sm:flex-row justify-center items-center gap-4 mt-10 sm:mt-12 lg:mt-16"
+  <VisitorGlobe />
+  <div
+    class="w-full flex flex-col sm:flex-row justify-center items-center gap-4 mt-10"
     id="share"
   >
     <a
@@ -53,5 +54,5 @@
       </svg>
       Share on X
     </a>
-  </section>
-</div>
+  </div>
+</section>

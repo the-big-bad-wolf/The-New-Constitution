@@ -1,0 +1,87 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+
+const lastRevisedIso = "2026-12-30";
+const lastRevisedLabel = "December 30, 2026";
+---
+
+<MainLayout
+  title="Privacy | New Constitution Project"
+  description="What information the New Constitution Project website processes, why, and what your rights are."
+>
+  <div class="bg-meander_dark bg-size-[25px,25px] bg-repeat-x">
+    <div class="mx-auto max-w-3xl px-2 sm:px-8 pt-16 text-center">
+      <h1 class="text-5xl font-semibold">Privacy</h1>
+      <p class="mt-3 text-sm text-base-content/70">
+        Last revised <time datetime={lastRevisedIso}>{lastRevisedLabel}</time>
+      </p>
+    </div>
+  </div>
+
+  <article class="document-content mx-auto my-5 max-w-3xl px-3 sm:px-8 lg:my-16">
+    <p>
+      This site has no accounts or advertising and sets no cookies. We do not
+      try to identify you or track you across other websites.
+    </p>
+
+    <h2>Who is responsible</h2>
+    <p>
+      The New Constitution Project runs this site. You can reach us through the
+      SimpleX Chat address at the bottom of every page.
+    </p>
+
+    <h2>The visitor globe</h2>
+    <p>
+      The globe on the front page highlights countries that had a visitor in the
+      last 30 days. When you open the front page, our hosting provider,
+      Cloudflare, works out your country from your IP address. We store the
+      country and the date of its latest visit, with one entry per country.
+    </p>
+    <p>
+      We do not store your IP address, the time of your visit, your browser
+      details or the number of visits. An entry cannot be linked back to you. It
+      is removed once there has been no visit from that country for 30 days.
+    </p>
+    <p>
+      Our legal basis is our legitimate interest in showing that the project has
+      readers around the world.
+    </p>
+
+    <h2>Hosting</h2>
+    <p>
+      Cloudflare delivers this site. To do that and to protect it from attacks,
+      it processes technical data such as your IP address, the page you request
+      and your browser type. Our legal basis is our legitimate interest in
+      running a secure and reliable site. Cloudflare operates globally, so this
+      data may be processed outside your country, including in the United States.
+      See <a href="https://www.cloudflare.com/privacypolicy/"
+        >Cloudflare's privacy policy</a
+      >.
+    </p>
+
+    <h2>Visitor statistics</h2>
+    <p>
+      We use Cloudflare Web Analytics to see totals such as page views,
+      referring sites, countries, browser types and loading speed. It does not
+      use cookies or local storage, and does not fingerprint visitors. Our legal
+      basis is our legitimate interest in understanding how the site is used and
+      improving it.
+    </p>
+
+    <h2>Links to other sites</h2>
+    <p>
+      Links to sites such as Reddit and X are ordinary links. Those sites receive
+      no information from this one unless you follow a link, and their own
+      privacy policies then apply.
+    </p>
+
+    <h2>Your rights</h2>
+    <p>
+      Under the GDPR you can ask for access to, correction of or deletion of your
+      personal data, ask us to restrict its use, and object to processing based
+      on legitimate interest. We usually hold nothing that identifies you, so we
+      may be unable to find data that relates to you. You can also complain to
+      your local data protection authority.
+    </p>
+  </article>
+</MainLayout>

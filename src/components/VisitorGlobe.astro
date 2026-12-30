@@ -1,0 +1,95 @@
+<div data-visitor-globe>
+  <p class="text-center text-white/70 font-[Poppins] mb-8 lg:text-lg">
+    Countries with recent readers
+  </p>
+  <canvas
+    data-globe-canvas
+    class="block mx-auto w-full max-w-md aspect-square touch-pan-y cursor-grab active:cursor-grabbing"
+    role="img"
+    aria-label="Rotating globe highlighting the countries listed below"></canvas>
+  <div class="mt-6 flex flex-col items-center gap-3 text-sm text-white/70">
+    <details data-globe-details class="max-w-2xl text-center" hidden>
+      <summary data-globe-count class="cursor-pointer"></summary>
+      <p data-globe-names class="mt-2"></p>
+    </details>
+    <p data-globe-status role="status" hidden>
+      Visitor countries are unavailable right now.
+    </p>
+  </div>
+</div>
+
+<script>
+  import type { GlobeData } from "../utils/globe";
+
+  const find = <T extends HTMLElement>(name: string): T | null =>
+    document.querySelector<T>(`[data-visitor-globe] [data-globe-${name}]`);
+
+  const canvas = find<HTMLCanvasElement>("canvas");
+  const details = find<HTMLDetailsElement>("details");
+  const count = find("count");
+  const names = find("names");
+  const status = find("status");
+
+  const recordVisit = async (): Promise<string[]> => {
+    const response = await fetch("/api/countries", { method: "POST" });
+
+    if (!response.ok) {
+      throw new Error(`Visitor countries returned ${response.status}`);
+    }
+
+    return response.json();
+  };
+
+  const showNames = (codes: string[]) => {
+    if (!details || !count || !names || codes.length === 0) {
+      return;
+    }
+
+    const regions = new Intl.DisplayNames("en", { type: "region" });
+    count.textContent =
+      codes.length === 1 ? "1 country" : `${codes.length} countries`;
+    names.textContent = codes
+      .map(code => regions.of(code) ?? code)
+      .sort((a, b) => a.localeCompare(b, "en"))
+      .join(", ");
+    details.hidden = false;
+  };
+
+  const showGlobe = async (visited: Promise<string[]>) => {
+    if (!canvas) {
+      return;
+    }
+
+    const [{ createGlobe }, data, codes] = await Promise.all([
+      import("../utils/globe"),
+      fetch("/globe.json").then(
+        (response): Promise<GlobeData> => response.json(),
+      ),
+      visited,
+    ]);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    createGlobe(canvas, data, codes, !reducedMotion.matches);
+  };
+
+  if (canvas) {
+    const visited = recordVisit().catch((): string[] => {
+      if (status) {
+        status.hidden = false;
+      }
+      return [];
+    });
+    visited.then(showNames);
+
+    // The map and drawing code load only once the globe is nearly in view.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          observer.disconnect();
+          showGlobe(visited);
+        }
+      },
+      { rootMargin: "300px" },
+    );
+    observer.observe(canvas);
+  }
+</script>

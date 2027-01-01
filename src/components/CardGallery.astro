@@ -75,17 +75,46 @@ import sowell from "../assets/portraits/Thomas-Sowell.jpg";
   const carousel = document.getElementById("carousel");
 
   if (carousel instanceof HTMLElement) {
+    // Time constant (ms) of the glide's exponential slowdown after release.
+    const GLIDE_MS = 325;
+    // Only movement this recent (ms) counts towards the release speed.
+    const VELOCITY_WINDOW_MS = 100;
+    // Speed (px/ms) below which the glide is considered finished.
+    const MIN_VELOCITY = 0.01;
+
     let isDragging = false;
+    // Tracked separately because browsers may round scrollLeft to whole pixels.
+    let position = 0;
     let velocityX = 0;
     let lastClientX = 0;
-    let lastTime = 0;
+    let samples: { time: number; x: number }[] = [];
     let momentumFrame = 0;
     let previousBodyUserSelect = "";
 
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    carousel.style.setProperty("-webkit-overflow-scrolling", "touch");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    // Returns false when the gallery has reached either end.
+    const scrollToPosition = (target: number) => {
+      const max = carousel.scrollWidth - carousel.clientWidth;
+      position = Math.min(Math.max(target, 0), max);
+      carousel.scrollLeft = position;
+      return position === target;
+    };
+
+    const recordSample = (x: number) => {
+      const now = performance.now();
+      samples = samples.filter(s => now - s.time <= VELOCITY_WINDOW_MS);
+      samples.push({ time: now, x });
+    };
+
+    // Average speed over the recent samples; zero if the pointer was held still.
+    const getReleaseVelocity = () => {
+      const now = performance.now();
+      const first = samples.find(s => now - s.time <= VELOCITY_WINDOW_MS);
+      const last = samples.at(-1);
+      if (!first || !last || first === last) return 0;
+      return (last.x - first.x) / Math.max(now - first.time, 1);
+    };
 
     const stopMomentum = () => {
       if (momentumFrame) {
@@ -95,17 +124,28 @@ import sowell from "../assets/portraits/Thomas-Sowell.jpg";
     };
 
     const startMomentum = () => {
-      if (prefersReducedMotion) return;
+      if (reducedMotion.matches) return;
       stopMomentum();
 
-      const step = () => {
-        if (Math.abs(velocityX) < 0.01) {
+      let previousTime = performance.now();
+
+      // Based on elapsed time so the glide is the same at any refresh rate.
+      const step = (time: number) => {
+        const elapsed = Math.max(time - previousTime, 0);
+        previousTime = time;
+
+        const decay = Math.exp(-elapsed / GLIDE_MS);
+        const distance = velocityX * GLIDE_MS * (1 - decay);
+        velocityX *= decay;
+
+        if (
+          !scrollToPosition(position - distance) ||
+          Math.abs(velocityX) < MIN_VELOCITY
+        ) {
           momentumFrame = 0;
           return;
         }
 
-        carousel.scrollLeft -= velocityX * 16;
-        velocityX *= 0.94;
         momentumFrame = requestAnimationFrame(step);
       };
 
@@ -116,31 +156,26 @@ import sowell from "../assets/portraits/Thomas-Sowell.jpg";
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (e.pointerType === "touch") return;
 
+      stopMomentum();
       isDragging = true;
-      velocityX = 0;
+      position = carousel.scrollLeft;
       lastClientX = e.clientX;
-      lastTime = performance.now();
+      samples = [];
+      recordSample(e.clientX);
 
       carousel.setPointerCapture(e.pointerId);
       carousel.classList.add("active");
       carousel.style.cursor = "grabbing";
       previousBodyUserSelect = document.body.style.userSelect;
       document.body.style.userSelect = "none";
-      stopMomentum();
     });
 
     carousel.addEventListener("pointermove", e => {
       if (!isDragging) return;
 
-      const now = performance.now();
-      const deltaX = e.clientX - lastClientX;
-      const deltaTime = Math.max(now - lastTime, 1);
-
-      carousel.scrollLeft -= deltaX;
-      velocityX = deltaX / deltaTime;
-
+      scrollToPosition(position - (e.clientX - lastClientX));
       lastClientX = e.clientX;
-      lastTime = now;
+      recordSample(e.clientX);
       e.preventDefault();
     });
 
@@ -160,6 +195,7 @@ import sowell from "../assets/portraits/Thomas-Sowell.jpg";
       if (carousel.hasPointerCapture(pointerId)) {
         carousel.releasePointerCapture(pointerId);
       }
+      velocityX = getReleaseVelocity();
       startMomentum();
     };
 
@@ -171,7 +207,10 @@ import sowell from "../assets/portraits/Thomas-Sowell.jpg";
       endDrag(e.pointerId);
     });
 
+    // Let other scrolling take over instead of fighting the glide.
     carousel.addEventListener("wheel", stopMomentum, { passive: true });
+    carousel.addEventListener("touchstart", stopMomentum, { passive: true });
+    carousel.addEventListener("keydown", stopMomentum);
 
     carousel.addEventListener("dragstart", e => {
       e.preventDefault();
